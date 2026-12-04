@@ -23,6 +23,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use ReflectionProperty;
+use RuntimeException;
 use Symfony\Component\DependencyInjection\Container;
 use Throwable;
 use TYPO3\CMS\Core\Http\Request;
@@ -40,8 +41,13 @@ final class GuzzleUtilityTest extends TestCase
 
     private ?TimingUtility $previousTimingUtility;
 
+    private mixed $previousRequestUri;
+
     protected function setUp(): void
     {
+        $this->previousRequestUri = $_SERVER['REQUEST_URI'] ?? null;
+        unset($_SERVER['REQUEST_URI']);
+
         $this->timingUtility = new TimingUtility(new RegisterShutdownFunctionNoop(), new ConfigService());
         $instanceProperty = new ReflectionProperty(TimingUtility::class, 'instance');
         $this->previousTimingUtility = $instanceProperty->getValue();
@@ -72,6 +78,78 @@ final class GuzzleUtilityTest extends TestCase
     {
         (new ReflectionProperty(TimingUtility::class, 'instance'))->setValue(null, $this->previousTimingUtility);
         GeneralUtility::purgeInstances();
+        if ($this->previousRequestUri === null) {
+            unset($_SERVER['REQUEST_URI']);
+        } else {
+            $_SERVER['REQUEST_URI'] = $this->previousRequestUri;
+        }
+    }
+
+    #[Test]
+    public function handlerIsProvidedWithoutRequestUri(): void
+    {
+        self::assertInstanceOf(Closure::class, GuzzleUtility::getHandler());
+    }
+
+    #[Test]
+    public function noHandlerIsProvidedInConfigurationBackendModule(): void
+    {
+        $_SERVER['REQUEST_URI'] = '/typo3/module/system/config?tree=httpMiddlewares';
+
+        self::assertNull(GuzzleUtility::getHandler());
+    }
+
+    #[Test]
+    public function requestIsPassedThroughWithoutTimingIfContainerIsNotInitialized(): void
+    {
+        GeneralUtility::purgeInstances();
+        $request = new Request('https://example.com/subprocess', 'GET');
+        $innerResult = Create::promiseFor(new Response('php://temp', 200));
+
+        self::assertSame($innerResult, $this->callHandler($request, $innerResult));
+        self::assertSame([], $this->getHttpClientStopWatches());
+    }
+
+    #[Test]
+    public function stopWatchIsStoppedIfInnerHandlerThrowsSynchronously(): void
+    {
+        $request = new Request('https://example.com/broken', 'GET');
+        $exception = new RuntimeException('Handler failed');
+        $middleware = GuzzleUtility::getHandler();
+        self::assertInstanceOf(Closure::class, $middleware);
+        $handler = $middleware(static fn(RequestInterface $request, array $options): PromiseInterface => throw $exception);
+
+        try {
+            $handler($request, []);
+            self::fail('Expected the original RuntimeException to be thrown');
+        } catch (Throwable $throwable) {
+            self::assertSame($exception, $throwable, 'Unexpected ' . $throwable::class . ': ' . $throwable->getMessage());
+        }
+
+        self::assertSame('GET https://example.com/broken', $this->getHttpClientStopWatch()->info);
+    }
+
+    #[Test]
+    public function foreignExceptionWithGetResponseIsPassedThroughWithoutStatusCode(): void
+    {
+        $request = new Request('https://example.com/foreign', 'GET');
+        $exception = new class ('Not a Guzzle exception') extends RuntimeException {
+            public function getResponse(): ResponseInterface
+            {
+                return new Response('php://temp', 500);
+            }
+        };
+
+        $promise = $this->callHandler($request, Create::rejectionFor($exception));
+
+        try {
+            $promise->wait();
+            self::fail('Expected the original exception to be thrown');
+        } catch (Throwable $throwable) {
+            self::assertSame($exception, $throwable, 'Unexpected ' . $throwable::class . ': ' . $throwable->getMessage());
+        }
+
+        self::assertSame('GET https://example.com/foreign', $this->getHttpClientStopWatch()->info);
     }
 
     #[Test]
@@ -134,14 +212,22 @@ final class GuzzleUtilityTest extends TestCase
 
     private function getHttpClientStopWatch(): StopWatch
     {
-        $httpClientStopWatches = array_values(
+        $httpClientStopWatches = $this->getHttpClientStopWatches();
+        self::assertCount(1, $httpClientStopWatches);
+        self::assertNotNull($httpClientStopWatches[0]->stopTime);
+        return $httpClientStopWatches[0];
+    }
+
+    /**
+     * @return list<StopWatch>
+     */
+    private function getHttpClientStopWatches(): array
+    {
+        return array_values(
             array_filter(
                 $this->timingUtility->getStopWatches(),
                 static fn(StopWatch $stopWatch): bool => $stopWatch->key === 'http.client'
             )
         );
-        self::assertCount(1, $httpClientStopWatches);
-        self::assertNotNull($httpClientStopWatches[0]->stopTime);
-        return $httpClientStopWatches[0];
     }
 }
