@@ -56,7 +56,8 @@ jobs:
       # sentry/sdk ^3.5 blocks guzzlehttp/promises 3, which Guzzle 8 requires
       - run: composer remove sentry/sdk --dev
       - run: composer require "guzzlehttp/guzzle:^8.5" --dev -W
-      - run: composer show guzzlehttp/guzzle | grep -E '^versions : \* 8\.'
+      - run: |
+          composer show guzzlehttp/guzzle | grep -E '^versions : \* 8\.'
       - run: composer test
 
   ter-release:
