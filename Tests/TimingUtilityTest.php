@@ -346,6 +346,38 @@ final class TimingUtilityTest extends TestCase
         self::assertEqualsWithDelta($expected, $result, 0.00001);
     }
 
+    /**
+     * TYPO3 turns deprecations into exceptions in Development context, so combineIfToMuch must not trigger any.
+     *
+     * @param StopWatch[] $expected
+     * @param StopWatch[] $initalStopWatches
+     */
+    #[Test]
+    #[DataProvider('dataProviderCombineIfToMuch')]
+    public function combineIfToMuchTriggersNoDeprecation(array $expected, array $initalStopWatches): void
+    {
+        $reflection = new ReflectionClass(TimingUtility::class);
+        $initalStopWatches = array_map(static fn(StopWatch $el): StopWatch => clone $el, $initalStopWatches);
+        $reflectionMethod = $reflection->getMethod('combineIfToMuch');
+
+        $deprecations = [];
+        set_error_handler(
+            static function (int $errno, string $errstr) use (&$deprecations): bool {
+                $deprecations[] = $errstr;
+                return true;
+            },
+            E_DEPRECATED | E_USER_DEPRECATED
+        );
+        try {
+            $result = $reflectionMethod->invoke($this->getTestInstance(), $initalStopWatches);
+        } finally {
+            restore_error_handler();
+        }
+
+        self::assertSame([], $deprecations);
+        self::assertEqualsWithDelta($expected, $result, 0.00001);
+    }
+
     public static function dataProviderCombineIfToMuch(): Generator
     {
         $stopWatchX = new StopWatch('x', 'info');
