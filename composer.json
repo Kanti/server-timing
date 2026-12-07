@@ -18,8 +18,9 @@
   "require-dev": {
     "infection/infection": "^0.26.13 || ^0.27.11 || ^0.29.14",
     "phpstan/extension-installer": "^1.1",
+    "phpstan/phpstan": "<2.4",
     "phpunit/phpunit": "^10 || ^11",
-    "pluswerk/grumphp-config": "^7 || ^10 || ^11 || ^12",
+    "pluswerk/grumphp-config": "^7 || ^10 || ^11",
     "saschaegerer/phpstan-typo3": "^2.1.0 || ^3.0.1",
     "sentry/sdk": "^3.5",
     "ssch/typo3-rector": "^2.6.4 || ^3.3.0",
