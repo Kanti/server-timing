@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Kanti\ServerTiming\DataProcessor;
 
 use TYPO3\CMS\Core\Utility\ArrayUtility;
-use TYPO3\CMS\Frontend\ContentObject\ContentDataProcessor;
 use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 
 trait XClassContentDataProcessorTrait

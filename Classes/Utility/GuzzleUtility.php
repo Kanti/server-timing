@@ -9,7 +9,6 @@ use Throwable;
 use Closure;
 use GuzzleHttp\Exception\RequestException as GuzzleRequestException;
 use GuzzleHttp\Promise\PromiseInterface;
-use Kanti\ServerTiming\Service\SentryService;
 use Kanti\ServerTiming\Service\SentryServiceInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -45,7 +44,12 @@ final class GuzzleUtility
                 $response = null;
                 if ($responseOrException instanceof ResponseInterface) {
                     $response = $responseOrException;
-                } elseif ($responseOrException instanceof GuzzleRequestException) {
+                } elseif (
+                    $responseOrException instanceof GuzzleRequestException
+                    // Guzzle 8 only provides getResponse() on ResponseException, not on every RequestException
+                    // @phpstan-ignore function.alreadyNarrowedType (always true with Guzzle 7)
+                    && method_exists($responseOrException, 'getResponse')
+                ) {
                     $response = $responseOrException->getResponse();
                 }
 

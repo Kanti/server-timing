@@ -8,7 +8,6 @@ namespace Kanti\ServerTiming\SqlLogging;
 
 use Doctrine\DBAL\Driver as DriverInterface;
 use Doctrine\DBAL\Driver\Middleware as MiddlewareInterface;
-use Doctrine\DBAL\Driver\Middleware\AbstractDriverMiddleware;
 
 if (!interface_exists(MiddlewareInterface::class)) {
     return;

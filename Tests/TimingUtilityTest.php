@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Kanti\ServerTiming\Tests;
 
-use Exception;
 use Generator;
 use Kanti\ServerTiming\Dto\ScriptResult;
 use Kanti\ServerTiming\Service\ConfigService;
@@ -47,7 +46,7 @@ final class TimingUtilityTest extends TestCase
     #[Test]
     public function getInstance(): void
     {
-        self::assertInstanceOf(TimingUtility::class, $firstCall = TimingUtility::getInstance());
+        $firstCall = TimingUtility::getInstance();
         // even if we clear GeneralUtility, the instance should be the same
         // we measure so erly in TYPO3s bootstrap, that GeneralUtility singletons are cleared after our first measurement
         // but we need to be sure, that the instance is not recreated as that will run the shutdown function again, and that is not good!
@@ -58,8 +57,9 @@ final class TimingUtilityTest extends TestCase
     #[Test]
     public function stopWatch(): void
     {
+        // no assertNull($stopWatch->stopTime) here: PHPStan would keep the property narrowed to null after $stopWatch()
+        // the other stopWatch tests check that the stop watch starts without stopTime
         $stopWatch = TimingUtility::stopWatch('testStopWatch');
-        self::assertNull($stopWatch->stopTime);
         $stopWatch();
         $stopTime = $stopWatch->stopTime;
         self::assertIsFloat($stopTime);
@@ -99,7 +99,7 @@ final class TimingUtilityTest extends TestCase
     public function stopWatchInternal(): void
     {
         $stopWatch = TimingUtility::getInstance()->stopWatchInternal('test');
-        self::assertInstanceOf(StopWatch::class, $stopWatch);
+        self::assertSame('test', $stopWatch->key);
     }
 
     #[Test]
