@@ -235,6 +235,15 @@ parameters:
 			path: Classes/Service/SentryService.php
 
 		-
+			message: '''
+				#^Call to deprecated method getIndpEnv\(\) of class TYPO3\\CMS\\Core\\Utility\\GeneralUtility\:
+				since TYPO3 v14\.3, will be removed in TYPO3 v15\.0\. Use NormalizedParams from the PSR\-7 request instead\.$#
+			'''
+			identifier: staticMethod.deprecated
+			count: 1
+			path: Classes/Service/SentryService.php
+
+		-
 			message: '#^Method Doctrine\\DBAL\\Driver\\Middleware\\AbstractStatementMiddleware\:\:execute\(\) invoked with 1 parameter, 0 required\.$#'
 			identifier: arguments.count
 			count: 1
@@ -275,3 +284,21 @@ parameters:
 			identifier: argument.unresolvableType
 			count: 1
 			path: Tests/TimingUtilityTest.php
+
+		-
+			message: '''
+				#^Call to deprecated method setsTypo3\(\) of class PLUS\\GrumPHPConfig\\RectorSettings\:
+				can be removed$#
+			'''
+			identifier: staticMethod.deprecated
+			count: 1
+			path: rector.php
+
+		-
+			message: '''
+				#^Call to deprecated method skipTypo3\(\) of class PLUS\\GrumPHPConfig\\RectorSettings\:
+				can be removed$#
+			'''
+			identifier: staticMethod.deprecated
+			count: 1
+			path: rector.php

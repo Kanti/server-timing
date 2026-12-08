@@ -213,7 +213,7 @@ final class TimingUtility implements SingletonInterface
             $count = count($stopWatches);
             if ($count <= 4) {
                 foreach ($stopWatches as $stopWatch) {
-                    $keepStopWatches->attach($stopWatch);
+                    $keepStopWatches->offsetSet($stopWatch);
                 }
 
                 continue;
@@ -234,7 +234,7 @@ final class TimingUtility implements SingletonInterface
 
             $biggestStopWatches = array_slice($stopWatches, 0, 3);
             foreach ($biggestStopWatches as $stopWatch) {
-                $keepStopWatches->attach($stopWatch);
+                $keepStopWatches->offsetSet($stopWatch);
             }
         }
 
@@ -245,7 +245,7 @@ final class TimingUtility implements SingletonInterface
                 unset($insertBefore[$stopWatch->key]);
             }
 
-            if (!$keepStopWatches->contains($stopWatch)) {
+            if (!$keepStopWatches->offsetExists($stopWatch)) {
                 continue;
             }
 
