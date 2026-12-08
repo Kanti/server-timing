@@ -19,6 +19,11 @@ final class StopWatch
         $this->startTime = microtime(true);
     }
 
+    /**
+     * stops the stop watch if it is still running
+     *
+     * @phpstan-impure
+     */
     public function getDuration(): float
     {
         $this->stopTime ??= microtime(true);

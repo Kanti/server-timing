@@ -9,7 +9,6 @@ use Throwable;
 use Closure;
 use GuzzleHttp\Exception\RequestException as GuzzleRequestException;
 use GuzzleHttp\Promise\PromiseInterface;
-use Kanti\ServerTiming\Service\SentryService;
 use Kanti\ServerTiming\Service\SentryServiceInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;

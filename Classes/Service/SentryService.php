@@ -14,17 +14,15 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Sentry\ClientInterface;
 use Sentry\SentrySdk;
-use Sentry\Tracing\GuzzleTracingMiddleware;
 use Sentry\Tracing\Span;
 use Sentry\Tracing\SpanContext;
 use Sentry\Tracing\SpanStatus;
 use Sentry\Tracing\Transaction;
 use Sentry\Tracing\TransactionContext;
 use TYPO3\CMS\Core\Http\HtmlResponse;
-use TYPO3\CMS\Core\Http\ServerRequest;
+use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequestFactory;
 use TYPO3\CMS\Core\SingletonInterface;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 use function Sentry\continueTrace;
 use function Sentry\getBaggage;
@@ -180,10 +178,15 @@ final class SentryService implements SingletonInterface, SentryServiceInterface
             $transactionContext = new TransactionContext();
         }
 
+        $normalizedParams = $serverRequest->getAttribute('normalizedParams');
+        if (!$normalizedParams instanceof NormalizedParams) {
+            $normalizedParams = NormalizedParams::createFromRequest($serverRequest);
+        }
+
         $transactionContext->setName($serverRequest->getMethod() . ' ' . $serverRequest->getUri());
         $transactionContext->setOp('http.server');
         $transactionContext->setData([
-            'client.address' => GeneralUtility::getIndpEnv('REMOTE_ADDR'),
+            'client.address' => $normalizedParams->getRemoteAddress(),
             'url.scheme' => $serverRequest->getUri()->getScheme(),
             'server.address' => $serverRequest->getUri()->getHost(),
             'server.port' => $serverRequest->getUri()->getPort(),
