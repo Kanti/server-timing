@@ -26,9 +26,10 @@ jobs:
           key: ${{ runner.os }}-${{ matrix.php }}-composer-${{ hashFiles('**/composer.lock') }}
           restore-keys: |
             ${{ runner.os }}-${{ matrix.php }}-composer-
-      - run: composer require typo3/minimal="^${{ matrix.typo3 }}" --dev
-      - run: composer remove sentry/sdk --dev
+      # without sentry/sdk (and its guzzlehttp/promises ^1) Composer can pick Guzzle 8, so these jobs test Guzzle 8
+      - run: composer remove sentry/sdk --dev --no-update
         if: ${{ ! matrix.sentry }}
+      - run: composer require typo3/minimal="^${{ matrix.typo3 }}" --dev
       - run: composer install --no-interaction --no-progress
       - run: ./vendor/bin/grumphp run --ansi
       - run: composer test
