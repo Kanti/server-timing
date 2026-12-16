@@ -8,6 +8,7 @@ use Closure;
 use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Promise\Promise;
 use GuzzleHttp\Promise\PromiseInterface;
 use Kanti\ServerTiming\Dto\ScriptResult;
 use Kanti\ServerTiming\Dto\StopWatch;
@@ -198,6 +199,24 @@ final class GuzzleUtilityTest extends TestCase
 
         self::assertSame($response, $promise->wait());
         self::assertSame('POST 200 https://example.com/ok', $this->getHttpClientStopWatch()->info);
+    }
+
+    #[Test]
+    public function stopWatchKeepsRunningUntilPendingPromiseIsSettled(): void
+    {
+        $request = new Request('https://example.com/async', 'GET');
+        $response = new Response('php://temp', 200);
+        $innerPromise = new Promise();
+
+        $promise = $this->callHandler($request, $innerPromise);
+
+        $stopWatch = $this->getHttpClientStopWatches()[0];
+        self::assertNull($stopWatch->stopTime);
+
+        $innerPromise->resolve($response);
+        self::assertSame($response, $promise->wait());
+        self::assertNotNull($stopWatch->stopTime);
+        self::assertSame('GET 200 https://example.com/async', $stopWatch->info);
     }
 
     private function callHandler(RequestInterface $request, PromiseInterface $innerResult): PromiseInterface
