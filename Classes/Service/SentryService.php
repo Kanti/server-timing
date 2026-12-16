@@ -195,10 +195,9 @@ final class SentryService implements SingletonInterface, SentryServiceInterface
             'url.full' => (string)$serverRequest->getUri(),
             'request.method' => $serverRequest->getMethod(),
             'request.query' => $serverRequest->getQueryParams(),
-            'request.body' => $serverRequest->getParsedBody(),
-            'request.headers' => $serverRequest->getHeaders(),
-            'request.cookies' => $serverRequest->getCookieParams(),
             'request.url' => (string)$serverRequest->getUri(),
+            // no body, headers or cookies: they contain passwords and session ids,
+            // and the SDK reports the request itself (RequestIntegration) according to its own options
             // TODO add body sizes
         ]);
 
