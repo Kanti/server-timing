@@ -66,8 +66,10 @@ final class GuzzleUtility
             };
             try {
                 return $handler($request, $options)->then($handlerPromiseCallback, $handlerPromiseCallback);
-            } finally {
+            } catch (Throwable $throwable) {
+                // only if the handler itself fails: a pending promise is still running and stops the watch in its callback
                 $stop->stopIfNot();
+                throw $throwable;
             }
         };
     }
